@@ -240,6 +240,7 @@ def main() -> None:
                 print("FOUND_MESSAGES=0 (searched all folders)")
 
         downloaded = 0
+        skipped_existing = 0
 
         def reconnect_imap():
             """Reconnect to IMAP server after a dropped connection."""
@@ -350,6 +351,7 @@ def main() -> None:
                 else:
                     fpath = target_dir / fname
                 if fpath.exists():
+                    skipped_existing += 1
                     continue
 
                 payload = part.get_payload(decode=True)
@@ -360,8 +362,13 @@ def main() -> None:
                 downloaded += 1
 
         print(f"DOWNLOADED_FILES={downloaded}")
+        print(f"ALREADY_PRESENT_FILES={skipped_existing}")
         if downloaded == 0:
-            raise SystemExit("ERROR: no matching SBD attachments were downloaded. Review SEARCH_DIAGNOSTIC and MESSAGE_CHECK lines above.")
+            if skipped_existing > 0:
+                # Matching SBDs were found but all were already on disk: not an error.
+                print("UP_TO_DATE: all matching SBD files were already downloaded; nothing new.")
+            else:
+                raise SystemExit("ERROR: no matching SBD attachments were downloaded. Review SEARCH_DIAGNOSTIC and MESSAGE_CHECK lines above.")
 
     finally:
         try:
